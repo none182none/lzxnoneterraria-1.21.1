@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "combat",
+  "pattern": [
+    "DCD",
+    "BAB",
+    "ECE"
+  ],
+  "key": {
+    "A": { "item": "minecraft:flow_armor_trim_smithing_template" },
+    "B": { "item": "minecraft:note_block" },
+    "C": { "item": "minecraft:pink_dye" },
+    "D": { "item": "minecraft:netherite_scrap" },
+    "E": { "item": "minecraft:netherite_ingot" }
+  },
+  "result": {
+    "id": "lzxnoneterraria:stellar_tune",
+    "count": 1
+  }
+}

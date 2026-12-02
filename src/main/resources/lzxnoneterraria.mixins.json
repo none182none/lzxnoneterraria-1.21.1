@@ -1,0 +1,21 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.lzxnone.terraria.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "LivingEntityVisibilityMixin",
+    "VillagerMixin"
+  ],
+  "client": [
+    "GuiGraphicsMixin",
+    "GuiMixin",
+    "HumanoidModelMixin",
+    "ItemInHandRenderMixin",
+    "ItemRendererMixin",
+    "UseSpeedMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

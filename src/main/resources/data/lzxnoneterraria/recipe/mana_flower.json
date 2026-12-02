@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    {
+      "item": "lzxnoneterraria:natures_gift"
+    },
+    {
+      "item": "lzxnoneterraria:mana_potion"
+    }
+  ],
+  "result": {
+    "id": "lzxnoneterraria:mana_flower",
+    "count": 1
+  }
+}

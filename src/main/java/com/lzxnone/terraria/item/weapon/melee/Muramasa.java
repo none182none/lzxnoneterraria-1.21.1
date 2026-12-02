@@ -1,0 +1,217 @@
+package com.lzxnone.terraria.item.weapon.melee;
+
+import com.lzxnone.terraria.item.weapon.MeleeWeapon;
+import com.lzxnone.terraria.entity.ModEntities;
+import com.lzxnone.terraria.entity.projectile.IStaticProjectileBehavior;
+import com.lzxnone.terraria.entity.projectile.StaticProjectile;
+import com.lzxnone.terraria.entity.projectile.StaticProjectileBehaviors;
+import com.lzxnone.terraria.entity.summon.StaticSummon;
+import com.lzxnone.terraria.item.IItemWaveBehavior;
+import com.lzxnone.terraria.particle.DustParticleOptions;
+import com.lzxnone.terraria.utils.DamageUtil;
+import com.lzxnone.terraria.utils.FilterUtil;
+import com.lzxnone.terraria.utils.MathUtil;
+import com.lzxnone.terraria.utils.ParticleUtil;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Tiers;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import org.joml.Vector3f;
+import com.lzxnone.terraria.ui.config.ConfigListItem;
+import com.lzxnone.terraria.ui.config.IConfigData;
+import com.lzxnone.terraria.ui.config.struct.ConfigFloat;
+import com.lzxnone.terraria.ui.config.struct.ConfigStruct;
+import net.minecraft.world.item.enchantment.Enchantments;
+
+public class Muramasa extends MeleeWeapon {
+    public static final String ID = "muramasa";
+    public static final ConfigFloat BASE_MELEE_DAMAGE = createBaseMeleeDamageConfig(ID, 4F);
+    public static final ConfigFloat BASE_MELEE_ATTACK_SPEED = createBaseMeleeAttackSpeedConfig(ID, -1.5F);
+    public static final ConfigFloat BEAM_DAMAGE = new ConfigFloat(
+        "weapon.muramasa.beam_damage",
+        "muramasa_beam_damage",
+        2.5f,
+        0.0f,
+        8388600.0f
+    );
+    public static final IConfigData CONFIG_DATA = new IConfigData() {
+        @Override
+        public void onConfigLoad() {
+            ConfigStruct.loadAll(
+                BASE_MELEE_DAMAGE,
+                BASE_MELEE_ATTACK_SPEED,
+                BEAM_DAMAGE
+            );
+        }
+    };
+
+    public static final ConfigListItem CONFIG_LIST_ITEM = createConfigListItem(ID, CONFIG_DATA);
+
+    public Muramasa() {
+        super(Tiers.IRON, new Item.Properties());
+    }
+
+    @Override
+    public float getTooltipDamage(ItemStack weaponStack, LivingEntity entity) {
+        float damage = BEAM_DAMAGE.get();
+        //锋利附魔
+        int sharpnessLevel = getEnchantmentLevel(entity, weaponStack, Enchantments.SHARPNESS);
+        if(sharpnessLevel > 0) {
+            damage += 1.0F + Math.max(0, sharpnessLevel - 1) * 0.5F;
+        }
+        //药水
+        if(entity instanceof Player player) damage = DamageUtil.applyPlayerDamageEffects(player, damage);
+        //近战加成
+        return MeleeWeapon.applyMeleeDamageBonus(weaponStack, entity, damage);
+    }
+
+    @Override
+    protected float getBaseMeleeDamage(ItemStack stack) {
+        return BASE_MELEE_DAMAGE.get();
+    }
+
+    @Override
+    protected float getBaseMeleeAttackSpeed(ItemStack stack) {
+        return BASE_MELEE_ATTACK_SPEED.get();
+    }
+
+    public static final DustParticleOptions PARTICLE = new DustParticleOptions(
+        0.05f, 0.5f, 40, true, new Vector3f[]{
+            new Vector3f(0.1F, 0.4F, 1.0F),
+            new Vector3f(0.0F, 1.0F, 1.0F)
+        }
+    );
+
+    public static final IItemWaveBehavior ITEM_WAVE_BEHAVIOR = new IItemWaveBehavior() {
+        @Override
+        public void onLeftClickAir(PlayerInteractEvent.LeftClickEmpty event) {
+            Player player = event.getEntity();
+            if(player.level().isClientSide()) {
+                ItemStack itemStack = player.getMainHandItem();
+                if(itemStack.isEmpty()) return;
+                Item item = itemStack.getItem();
+                if(item instanceof Muramasa) {
+                    ParticleUtil.addParticles(
+                        player.level(), PARTICLE,
+                        player.getBoundingBox().getCenter(), 0.2,
+                        new Vec3(0, 0, 0), 0.2,
+                        10
+                    );
+                }
+            }
+        }
+
+        @Override
+        public void onLeftClickBlock(PlayerInteractEvent.LeftClickBlock event) {
+            Player player = event.getEntity();
+            if(player.level().isClientSide()) {
+                ItemStack itemStack = player.getMainHandItem();
+                if(itemStack.isEmpty()) return;
+                Item item = itemStack.getItem();
+                if(item instanceof Muramasa) {
+                    ParticleUtil.addParticles(
+                        player.level(), PARTICLE,
+                        player.getBoundingBox().getCenter(), 0.2,
+                        new Vec3(0, 0, 0), 0.2,
+                        10
+                    );
+                }
+            }
+        }
+
+        @Override
+        public void onAttackEntity(AttackEntityEvent event) {
+            Player player = event.getEntity();
+            ItemStack itemStack = player.getMainHandItem();
+            if(itemStack.isEmpty()) return;
+            Item item = itemStack.getItem();
+            if(item instanceof Muramasa) {
+                if(!player.level().isClientSide()) {
+                    if(!player.getCooldowns().isOnCooldown(item)) {
+                        Entity target = event.getTarget();
+                        if(target instanceof LivingEntity livingTarget && FilterUtil.createLivingTargetFilter(player).test(livingTarget)) {
+                            livingTarget.invulnerableTime = 5;
+
+                            StaticProjectile projectile = new StaticProjectile(ModEntities.STATIC_PROJECTILE.get(), player.level());
+                            projectile.setOwner(player);
+                            projectile.getEntityData().set(StaticProjectile.STACK_SOURCE, player.getWeaponItem().copy());
+
+                            Vec3 start = MathUtil.getRandomPosInRadius(player.position(), 5);
+                            Vec3 end = livingTarget.getBoundingBox().getCenter();
+                            Vector3f[] dirs = MathUtil.computeCoordinateSystem(end.subtract(start).toVector3f(), 0);
+                            dirs = MathUtil.rotateCoordinateSystem(dirs[0], dirs[2], (int) (360 * Math.random()));
+
+                            projectile.setPos(start);
+                            projectile.getEntityData().set(StaticProjectile.BEHAVIOR, StaticProjectileBehaviors.MURAMASA_PROJECTILE);
+                            projectile.getEntityData().set(StaticProjectile.RENDER_MODE, "custom");
+                            projectile.getEntityData().set(StaticProjectile.ORIGIN, start.toVector3f());
+                            projectile.getEntityData().set(StaticProjectile.DIRECTION, dirs[0]);
+                            projectile.getEntityData().set(StaticProjectile.UP, dirs[1]);
+                            projectile.getEntityData().set(StaticProjectile.RIGHT, dirs[2]);
+                            projectile.getEntityData().set(StaticProjectile.LIFETIME, 10);
+
+                            double dist = start.distanceTo(end);
+                            double speed = Math.max(0.1, dist / 10);
+                            double height = 1.0 + Math.random() * 4.0;
+
+                            projectile.getEntityData().set(StaticProjectile.EXPRESSION_Z, String.format("%.3f*t", speed));
+                            projectile.getEntityData().set(StaticProjectile.EXPRESSION_Y, String.format("%.3f*(t/10)*(1-t/10)", 4.0 * height));
+                            projectile.getEntityData().set(StaticProjectile.GLOW, true);
+
+                            player.level().addFreshEntity(projectile);
+                        }
+                        player.getCooldowns().addCooldown(item, 7);
+                    }
+                }else {
+                    ParticleUtil.addParticles(
+                        player.level(), PARTICLE,
+                        player.getBoundingBox().getCenter(), 0.2,
+                        new Vec3(0, 0, 0), 0.2,
+                        10
+                    );
+                }
+            }
+        }
+    };
+
+    public static final IStaticProjectileBehavior PROJECTILE_BEHAVIOR = new IStaticProjectileBehavior() {
+        public static final ResourceLocation RES = ResourceLocation.parse("lzxnoneterraria:textures/vfx/muramasa_trail.png");
+        public static final int MAX_LENGTH = 100;
+
+
+        @Override
+        public void onMoving(StaticProjectile projectile) {
+            ParticleUtil.addParticle(
+                projectile.level(), PARTICLE,
+                projectile.position(), 0,
+                new Vec3(0, 0, 0), 0.1
+            );
+            Vector3f originalRight = projectile.getEntityData().get(StaticProjectile.DIRECTION);
+            Vec3 right = MathUtil.toVec3(originalRight).normalize();
+            projectile.trailPositions.addFirst(projectile.position().add(right.scale(0.05)));
+            projectile.trailPositions.addFirst(projectile.position().add(right.scale(-0.05)));
+            while(projectile.trailPositions.size() > MAX_LENGTH) projectile.trailPositions.removeLast();
+        }
+
+        @Override
+        public void onHitEntity(StaticProjectile projectile, EntityHitResult result) {
+            if(!projectile.level().isClientSide()) {
+                Entity target = result.getEntity();
+                Entity owner = projectile.getOwner();
+                if(owner == null) return;
+                if(!FilterUtil.createTargetFilter(owner).test(target) || !(owner instanceof Player player)) return;
+                if(DamageUtil.meleeAttack(projectile, target, projectile.getEntityData().get(StaticProjectile.STACK_SOURCE), (float) BEAM_DAMAGE.get(), 1.0f, 10)) {
+
+                }
+            }
+        }
+    };
+}
+

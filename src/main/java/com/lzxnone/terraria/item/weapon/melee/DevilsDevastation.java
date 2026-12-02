@@ -1,0 +1,1088 @@
+package com.lzxnone.terraria.item.weapon.melee;
+
+import com.lzxnone.terraria.item.weapon.MeleeWeapon;
+import com.lzxnone.terraria.ModSounds;
+import com.lzxnone.terraria.attachment.ModAttachments;
+import com.lzxnone.terraria.effect.ModEffects;
+import com.lzxnone.terraria.entity.ModEntities;
+import com.lzxnone.terraria.entity.projectile.IStaticProjectileBehavior;
+import com.lzxnone.terraria.entity.projectile.StaticProjectile;
+import com.lzxnone.terraria.entity.projectile.StaticProjectileBehaviors;
+import com.lzxnone.terraria.entity.summon.IStaticSummonBehavior;
+import com.lzxnone.terraria.entity.summon.StaticSummon;
+import com.lzxnone.terraria.entity.summon.StaticSummonBehaviors;
+import com.lzxnone.terraria.item.IItemWaveBehavior;
+import com.lzxnone.terraria.item.ModItems;
+import com.lzxnone.terraria.network.payload.DevilsDevastationLeftClickPayload;
+import com.lzxnone.terraria.network.payload.ScreenShakePayload;
+import com.lzxnone.terraria.particle.CircleParticleOptions;
+import com.lzxnone.terraria.particle.IronSparkParticleOptions;
+import com.lzxnone.terraria.particle.ModParticles;
+import com.lzxnone.terraria.utils.*;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.*;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+import com.lzxnone.terraria.ui.config.ConfigListItem;
+import com.lzxnone.terraria.ui.config.IConfigData;
+import com.lzxnone.terraria.ui.config.struct.ConfigDouble;
+import com.lzxnone.terraria.ui.config.struct.ConfigFloat;
+import com.lzxnone.terraria.ui.config.struct.ConfigInt;
+import com.lzxnone.terraria.ui.config.struct.ConfigStruct;
+
+
+import java.util.*;
+import net.minecraft.world.item.enchantment.Enchantments;
+
+
+public class DevilsDevastation extends MeleeWeapon {
+    public static final String ID = "devils_devastation";
+    public static final ConfigFloat BASE_MELEE_DAMAGE = createBaseMeleeDamageConfig(ID, 30F);
+    public static final ConfigFloat BASE_MELEE_ATTACK_SPEED = createBaseMeleeAttackSpeedConfig(ID, -2.4F);
+    public static final ConfigInt KILL_MODE_TIME = new ConfigInt(
+        "weapon.devils_devastation.kill_mode_time",
+        "devils_devastation_kill_mode_time",
+        100,
+        0,
+        72000
+    );
+    public static final ConfigInt KILL_MODE_COOLDOWN_TIME = new ConfigInt(
+        "weapon.devils_devastation.kill_mode_cooldown_time",
+        "devils_devastation_kill_mode_cooldown_time",
+        100,
+        0,
+        72000
+    );
+    public static final ConfigFloat PROJECTILE_DAMAGE = new ConfigFloat(
+        "weapon.devils_devastation.projectile_damage",
+        "devils_devastation_projectile_damage",
+        30.0f,
+        0.0f,
+        8388600.0f
+    );
+    public static final ConfigInt PROJECTILE_LIFETIME = new ConfigInt(
+        "weapon.devils_devastation.projectile_lifetime",
+        "devils_devastation_projectile_lifetime",
+        40,
+        1,
+        1200
+    );
+    public static final ConfigDouble PROJECTILE_SPEED = new ConfigDouble(
+        "weapon.devils_devastation.projectile_speed",
+        "devils_devastation_projectile_speed",
+        3.0,
+        0.0,
+        10.0
+    );
+    public static final ConfigFloat STUCK_PROJECTILE_DAMAGE = new ConfigFloat(
+        "weapon.devils_devastation.stuck_projectile_damage",
+        "devils_devastation_stuck_projectile_damage",
+        30.0f,
+        0.0f,
+        8388600.0f
+    );
+    public static final ConfigInt STUCK_PROJECTILE_LIFETIME = new ConfigInt(
+        "weapon.devils_devastation.stuck_projectile_lifetime",
+        "devils_devastation_stuck_projectile_lifetime",
+        40,
+        1,
+        1200
+    );
+    public static final ConfigDouble STUCK_PROJECTILE_SPEED = new ConfigDouble(
+        "weapon.devils_devastation.stuck_projectile_speed",
+        "devils_devastation_stuck_projectile_speed",
+        3.0,
+        0.0,
+        10.0
+    );
+    public static final ConfigInt KILL_MODE_PROJECTILE_CYCLE = new ConfigInt(
+        "weapon.devils_devastation.kill_mode_projectile_cycle",
+        "devils_devastation_kill_mode_projectile_cycle",
+        8,
+        1,
+        200
+    );
+    public static final ConfigFloat KILL_MODE_PROJECTILE_DAMAGE = new ConfigFloat(
+        "weapon.devils_devastation.kill_mode_projectile_damage",
+        "devils_devastation_kill_mode_projectile_damage",
+        200.0f,
+        0.0f,
+        8388600.0f
+    );
+    public static final ConfigInt KILL_MODE_PROJECTILE_ROTATE = new ConfigInt(
+        "weapon.devils_devastation.kill_mode_projectile_rotate",
+        "devils_devastation_kill_mode_projectile_rotate",
+        30,
+        0,
+        90
+    );
+    public static final ConfigInt STUCK_LIFETIME = new ConfigInt(
+        "weapon.devils_devastation.stuck_lifetime",
+        "devils_devastation_stuck_lifetime",
+        200,
+        1,
+        72000
+    );
+    public static final ConfigInt MAX_STUCK_COUNT = new ConfigInt(
+        "weapon.devils_devastation.max_stuck_count",
+        "devils_devastation_max_stuck_count",
+        5,
+        1,
+        50
+    );
+    public static final ConfigFloat MARK_LIGHTNING_DAMAGE = new ConfigFloat(
+        "weapon.devils_devastation.mark_lightning_damage",
+        "devils_devastation_mark_lightning_damage",
+        100.0f,
+        0.0f,
+        8388600.0f
+    );
+    public static final ConfigInt PROJECTILE_EFFECT_DURATION = new ConfigInt(
+        "weapon.devils_devastation.projectile_effect_duration",
+        "devils_devastation_projectile_effect_duration",
+        40,
+        0,
+        72000
+    );
+    public static final ConfigInt STUCK_PROJECTILE_EFFECT_DURATION = new ConfigInt(
+        "weapon.devils_devastation.stuck_projectile_effect_duration",
+        "devils_devastation_stuck_projectile_effect_duration",
+        60,
+        0,
+        72000
+    );
+    public static final ConfigInt KILL_MODE_PROJECTILE_EFFECT_DURATION = new ConfigInt(
+        "weapon.devils_devastation.kill_mode_projectile_effect_duration",
+        "devils_devastation_kill_mode_projectile_effect_duration",
+        70,
+        0,
+        72000
+    );
+    public static final IConfigData CONFIG_DATA = new IConfigData() {
+        @Override
+        public void onConfigLoad() {
+            ConfigStruct.loadAll(
+                BASE_MELEE_DAMAGE,
+                BASE_MELEE_ATTACK_SPEED,
+                KILL_MODE_TIME,
+                KILL_MODE_COOLDOWN_TIME,
+                PROJECTILE_DAMAGE,
+                PROJECTILE_LIFETIME,
+                PROJECTILE_SPEED,
+                STUCK_PROJECTILE_DAMAGE,
+                STUCK_PROJECTILE_LIFETIME,
+                STUCK_PROJECTILE_SPEED,
+                KILL_MODE_PROJECTILE_CYCLE,
+                KILL_MODE_PROJECTILE_DAMAGE,
+                KILL_MODE_PROJECTILE_ROTATE,
+                STUCK_LIFETIME,
+                MAX_STUCK_COUNT,
+                MARK_LIGHTNING_DAMAGE,
+                PROJECTILE_EFFECT_DURATION,
+                STUCK_PROJECTILE_EFFECT_DURATION,
+                KILL_MODE_PROJECTILE_EFFECT_DURATION
+            );
+        }
+    };
+    public static int getKillModeTime() {
+        return KILL_MODE_TIME.get();
+    }
+
+    public static int getKillModeCooldownTime() {
+        return KILL_MODE_COOLDOWN_TIME.get();
+    }
+
+    public static int getKillModeProjectileCycle() {
+        return KILL_MODE_PROJECTILE_CYCLE.get();
+    }
+
+    public static final ConfigListItem CONFIG_LIST_ITEM = createConfigListItem(ID, CONFIG_DATA);
+
+    public DevilsDevastation() {
+        super(Tiers.NETHERITE, new Properties().fireResistant().rarity(Rarity.EPIC));
+    }
+
+    @Override
+    public float getTooltipDamage(ItemStack weaponStack, LivingEntity entity) {
+        float damage = KILL_MODE_PROJECTILE_DAMAGE.get();
+        //锋利附魔
+        int sharpnessLevel = getEnchantmentLevel(entity, weaponStack, Enchantments.SHARPNESS);
+        if(sharpnessLevel > 0) {
+            damage += 1.0F + Math.max(0, sharpnessLevel - 1) * 0.5F;
+        }
+        //药水
+        if(entity instanceof Player player) damage = DamageUtil.applyPlayerDamageEffects(player, damage);
+        //近战加成
+        return MeleeWeapon.applyMeleeDamageBonus(weaponStack, entity, damage);
+    }
+
+    @Override
+    protected float getBaseMeleeDamage(ItemStack stack) {
+        return BASE_MELEE_DAMAGE.get();
+    }
+
+    @Override
+    protected float getBaseMeleeAttackSpeed(ItemStack stack) {
+        return BASE_MELEE_ATTACK_SPEED.get();
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
+        super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
+        tooltipComponents.add(Component.translatable("tooltip.lzxnoneterraria.devils_devastation.0").withStyle(style -> style.withColor(0xAE3288)));
+        tooltipComponents.add(Component.translatable("tooltip.lzxnoneterraria.devils_devastation.1").withStyle(style -> style.withColor(0xAE3288)));
+        tooltipComponents.add(Component.translatable("tooltip.lzxnoneterraria.devils_devastation.2").withStyle(style -> style.withColor(0xAE3288)));
+    }
+
+    public static final ResourceLocation RES = ResourceLocation.parse("lzxnoneterraria:textures/vfx/normal_trail.png");
+    public static final ResourceLocation RES2 = ResourceLocation.parse("lzxnoneterraria:textures/vfx/circular_smear_smokey.png");
+    public static final ResourceLocation RES3 = ResourceLocation.parse("lzxnoneterraria:textures/vfx/circular_smear_fire3.png");
+    public static final ResourceLocation RES4 = ResourceLocation.parse("lzxnoneterraria:textures/vfx/sylvestaff_streak.png");
+    public static final ResourceLocation RES5 = ResourceLocation.parse("lzxnoneterraria:textures/vfx/circular_smear_smokey_white.png");
+
+    //圆柱的环数
+    public static final int RING = 8;
+
+    //能量剑体
+    public static final float ENERGY_WAVE_LENGTH = 30;
+    public static final int ENERGY_WAVE_SEG = 20;
+
+    //右键射出的弹射
+    public static final int PROJECTILE_TRAIL_LENGTH = 10;
+    public static final float PROJECTILE_TRAIL_RADIUS = 0.25F;
+    public static final double PROJECTILE_BOUNDING_SIZE = 1;
+
+    //弹出的弹射
+    public static final double STUCK_PROJECTILE_BOUNDING_SIZE = 3.0;
+
+    //右键弹射击中生成的闪电
+    public static final float PROJECTILE_HIT_LIGHTNING_RADIUS = 1.0F;
+    public static final float PROJECTILE_HIT_LIGHTNING_LENGTH = 32F;
+    public static final int PROJECTILE_HIT_LIGHTNING_DEPTH = 1;
+    public static final float PROJECTILE_HIT_LIGHTNING_JITTER = 0.45F;
+
+    //标记
+    public static final float MARK_RADIUS = 0.25f;
+    public static final float MARK_LENGTH = 2.0f;
+
+    //标记触发后的闪电
+    public static final float MARK_LIGHTNING_LENGTH = 32F;
+    public static final float MARK_LIGHTNING_RADIUS = 3.0F;
+    public static final int MARK_LIGHTNING_DEPTH = 3;
+    public static final float MARK_LIGHTNING_JITTER = 0.45F;
+    public static final int MARK_LIGHTNING_SUB_COUNT = 2;
+    public static final float MARK_LIGHTNING_SUB_LENGTH = 0.4F;
+    public static final float MARK_LIGHTNING_SUB_SPREAD = 0.6F;
+
+    //右键射出的弹射
+    public static final IStaticProjectileBehavior PROJECTILE_BEHAVIOR = new IStaticProjectileBehavior() {
+
+        @Override
+        public void onMoving(StaticProjectile projectile) {
+            Vec3 right = MathUtil.toVec3(projectile.getEntityData().get(StaticProjectile.RIGHT));
+            projectile.trailPositions.addFirst(projectile.position().add(right.scale(PROJECTILE_TRAIL_RADIUS / 2 * 1.5f)));
+            projectile.trailPositions2.addFirst(projectile.position().add(right.scale(-PROJECTILE_TRAIL_RADIUS / 2 * 1.5f)));
+            while(projectile.trailPositions.size() > PROJECTILE_TRAIL_LENGTH) projectile.trailPositions.removeLast();
+            while(projectile.trailPositions2.size() > PROJECTILE_TRAIL_LENGTH) projectile.trailPositions2.removeLast();
+
+            projectile.setBoundingBox(new AABB(
+                projectile.getX() - PROJECTILE_BOUNDING_SIZE, projectile.getY() - PROJECTILE_BOUNDING_SIZE, projectile.getZ() - PROJECTILE_BOUNDING_SIZE,
+                projectile.getX() + PROJECTILE_BOUNDING_SIZE, projectile.getY() + PROJECTILE_BOUNDING_SIZE, projectile.getZ() + PROJECTILE_BOUNDING_SIZE
+            ));
+
+            if(!projectile.level().isClientSide()) {
+                List<Entity> targets = projectile.level().getEntitiesOfClass(
+                        Entity.class,
+                        projectile.getBoundingBox(),
+                        FilterUtil.createTargetFilter(projectile, projectile.getOwner())
+                );
+                for(Entity target : targets) {
+                    this.onHitEntity(projectile, new EntityHitResult(target, target.position()));
+                }
+            }else {
+                if(projectile.getRandom().nextInt(2) == 0) {
+                    ParticleUtil.addParticle(
+                        projectile.level(), ModParticles.DEVILS_DEVASTATION_RUNE_PARTICLE2.get(),
+                        projectile.position(), 0.5,
+                        new Vec3(0, 0, 0), 0.0
+                    );
+                }
+            }
+        }
+
+        @Override
+        public void onHitEntity(StaticProjectile projectile, EntityHitResult result) {
+            if(!projectile.level().isClientSide()) {
+                Entity target = result.getEntity();
+                Entity owner = projectile.getOwner();
+                if(owner == null) return;
+                if(!FilterUtil.createTargetFilter(owner).test(target) || !(owner instanceof Player player)) return;
+                if(DamageUtil.meleeAttack(projectile, target, projectile.getEntityData().get(StaticProjectile.STACK_SOURCE), (float) PROJECTILE_DAMAGE.get(), 1.0f, 10)) {
+                    if(target instanceof LivingEntity le) {
+                        MobEffectInstance effectInstance = new MobEffectInstance(ModEffects.DEMONIC_FLAMES, PROJECTILE_EFFECT_DURATION.get(), 0);
+                        le.addEffect(effectInstance);
+                    }
+
+                    StaticSummon summon = new StaticSummon(ModEntities.STATIC_SUMMON.get(), projectile.level());
+                    summon.setOwner(target);
+                    summon.getEntityData().set(StaticSummon.STACK_SOURCE, projectile.getEntityData().get(StaticProjectile.STACK_SOURCE).copy());
+                    Vec3 pos = projectile.position();
+                    summon.setPos(pos);
+                    summon.getEntityData().set(StaticSummon.BEHAVIOR, StaticSummonBehaviors.DEVILS_DEVASTATION_STUCK_PROJECTILE);
+                    summon.getEntityData().set(StaticSummon.RENDER_MODE, "item");
+                    summon.getEntityData().set(StaticSummon.ITEM, new ItemStack(ModItems.DEVILS_DEVASTATION.get()));
+                    summon.getEntityData().set(StaticSummon.SCALE_X, 4.0f);
+                    summon.getEntityData().set(StaticSummon.SCALE_Y, 4.0f);
+                    summon.getEntityData().set(StaticSummon.SCALE_Z, 4.0f);
+                    summon.getEntityData().set(StaticSummon.RXP, -90);
+                    summon.getEntityData().set(StaticSummon.RZP, -135);
+                    summon.getEntityData().set(StaticSummon.LIFETIME, STUCK_LIFETIME.get());
+                    summon.getEntityData().set(StaticSummon.GLOW, true);
+                    summon.getEntityData().set(StaticSummon.OUTLINE, true);
+                    summon.getEntityData().set(StaticSummon.OUTLINE_COLOR_R, 0.8f);
+                    summon.getEntityData().set(StaticSummon.OUTLINE_COLOR_G, 0.176f);
+                    summon.getEntityData().set(StaticSummon.OUTLINE_COLOR_B, 0.78f);
+                    summon.getEntityData().set(StaticSummon.OUTLINE_COLOR_A, 1.0f);
+
+                    CompoundTag customData = new CompoundTag();
+                    Vec3 deltaPos = pos.subtract(target.position());
+                    customData.putDouble("dx", deltaPos.x);
+                    customData.putDouble("dy", deltaPos.y);
+                    customData.putDouble("dz", deltaPos.z);
+                    customData.putUUID("uuid", player.getUUID());
+                    summon.getEntityData().set(StaticSummon.CUSTOM_DATA, customData);
+
+                    float[] xyRot = MathUtil.computeXYRot(projectile.getEntityData().get(StaticProjectile.DIRECTION), projectile.getEntityData().get(StaticProjectile.UP));
+                    summon.setXRot(xyRot[0]);
+                    summon.setYRot(xyRot[1]);
+                    summon.xRotO = xyRot[0];
+                    summon.yRotO = xyRot[1];
+
+                    summon.level().addFreshEntity(summon);
+
+                    if(!target.isAlive()) {
+                        summonStuckProjectile(summon);
+                    }
+                    if(target.isAlive()) {
+                        List<UUID> uuids = new ArrayList<>(target.getData(ModAttachments.STUCK_DEVILS_DEVASTATION_PROJECTILE));
+                        if (uuids.size() >= MAX_STUCK_COUNT.get()) {
+                            Entity stuckProjectile = ((ServerLevel) projectile.level()).getEntity(uuids.getFirst());
+                            if (stuckProjectile != null && stuckProjectile.isAlive() && stuckProjectile instanceof StaticSummon stuckStaticProjectile)
+                                summonStuckProjectile(stuckStaticProjectile);
+                            uuids.removeFirst();
+                        }
+                        uuids.add(summon.getUUID());
+                        target.setData(ModAttachments.STUCK_DEVILS_DEVASTATION_PROJECTILE, uuids);
+                    }
+
+                    StaticSummon lightning = new StaticSummon(ModEntities.STATIC_SUMMON.get(), projectile.level());
+                    lightning.setOwner(owner);
+                    lightning.getEntityData().set(StaticSummon.STACK_SOURCE, projectile.getEntityData().get(StaticProjectile.STACK_SOURCE).copy());
+                    lightning.setPos(pos);
+                    lightning.getEntityData().set(StaticSummon.BEHAVIOR, StaticSummonBehaviors.DEVILS_DEVASTATION_LIGHTNING);
+                    lightning.getEntityData().set(StaticSummon.RENDER_MODE, "custom");
+                    Vector3f dirVec = projectile.getEntityData().get(StaticProjectile.DIRECTION);
+                    CompoundTag lightningData = new CompoundTag();
+                    lightningData.putDouble("dirX", dirVec.x());
+                    lightningData.putDouble("dirY", dirVec.y());
+                    lightningData.putDouble("dirZ", dirVec.z());
+                    lightningData.putLong("seed", projectile.getRandom().nextLong());
+                    lightning.getEntityData().set(StaticSummon.CUSTOM_DATA, lightningData);
+                    lightning.getEntityData().set(StaticSummon.LIFETIME, 10);
+                    lightning.level().addFreshEntity(lightning);
+
+                    for(int i = 0;i < 50;i++) {
+                        Vec3 dir = MathUtil.toVec3(projectile.getEntityData().get(StaticProjectile.DIRECTION));
+                        dir = spreadDir(dir, new Random(), 0.5f).normalize();
+                        Vector3f[] dirs = MathUtil.computeCoordinateSystem(dir.toVector3f(), 0);
+                        IronSparkParticleOptions ironSparkParticleOptions;
+                        CircleParticleOptions circleParticleOptions;
+                        if(projectile.getRandom().nextInt(2) == 0) {
+                            ironSparkParticleOptions = new IronSparkParticleOptions(
+                                    0.15f, 40, 10.0f, new Vector3f(0.729f, 0.396f, 0.345f), dirs[0].mul(0.6f), dirs[2]
+                            );
+                            circleParticleOptions = new CircleParticleOptions(
+                                    0.1f, 40, new Vector3f(0.729f, 0.396f, 0.345f)
+                            );
+                        }else {
+                            ironSparkParticleOptions = new IronSparkParticleOptions(
+                                    0.15f, 40, 10.0f, new Vector3f(0.8f, 0.176f, 0.78f), dirs[0].mul(0.6f), dirs[2]
+                            );
+                            circleParticleOptions = new CircleParticleOptions(
+                                    0.1f, 40, new Vector3f(0.8f, 0.176f, 0.78f)
+                            );
+                        }
+                        ParticleUtil.addParticles(
+                            (ServerLevel) (projectile.level()), ironSparkParticleOptions,
+                            projectile.position().add(dir.scale(3.0f)), new Vec3(0, 0, 0),
+                            0, 1
+                        );
+                        ParticleUtil.addParticles(
+                            (ServerLevel) (projectile.level()), circleParticleOptions,
+                            projectile.position().add(dir.scale(3.0f)), new Vec3(0, 0, 0),
+                            0.2, 1
+                        );
+                    }
+                    SoundUtil.playServerSound(projectile.level(), ModSounds.DEMON_SWORD_IMPACT.get(), projectile.position());
+                    onDied(projectile);
+                }
+            }
+        }
+
+        @Override
+        public void onHitBlock(StaticProjectile projectile, BlockHitResult result) {}
+    };
+
+    //弹出的弹射
+    public static final IStaticProjectileBehavior PROJECTILE_BEHAVIOR2 = new IStaticProjectileBehavior() {
+
+        @Override
+        public void onMoving(StaticProjectile projectile) {
+            projectile.setBoundingBox(new AABB(
+                projectile.getX() - STUCK_PROJECTILE_BOUNDING_SIZE, projectile.getY() - STUCK_PROJECTILE_BOUNDING_SIZE, projectile.getZ() - STUCK_PROJECTILE_BOUNDING_SIZE,
+                projectile.getX() + STUCK_PROJECTILE_BOUNDING_SIZE, projectile.getY() + STUCK_PROJECTILE_BOUNDING_SIZE, projectile.getZ() + STUCK_PROJECTILE_BOUNDING_SIZE
+            ));
+
+            if(!projectile.level().isClientSide()) {
+                List<Entity> targets = projectile.level().getEntitiesOfClass(
+                        Entity.class,
+                        projectile.getBoundingBox(),
+                        FilterUtil.createTargetFilter(projectile, projectile.getOwner())
+                );
+                for(Entity target : targets) {
+                    this.onHitEntity(projectile, new EntityHitResult(target, target.position()));
+                }
+            }
+
+            if(projectile.level().isClientSide()) {
+                ParticleUtil.addParticle(
+                    projectile.level(), ModParticles.DEVILS_DEVASTATION_RUNE_PARTICLE2.get(),
+                    projectile.position(), 0.5,
+                    new Vec3(0, 0, 0), 0.0
+                );
+                int age = projectile.getEntityData().get(StaticProjectile.AGE);
+                Vector3f dir = projectile.getEntityData().get(StaticProjectile.DIRECTION);
+                Vector3f up = projectile.getEntityData().get(StaticProjectile.UP);
+                Vector3f right = projectile.getEntityData().get(StaticProjectile.RIGHT);
+                int rotate = projectile.getEntityData().get(StaticProjectile.RZP);
+                float[] xyRot = MathUtil.computeXYRot(dir, up);
+
+                Quaternionf rotation = new Quaternionf()
+                    .fromAxisAngleRad(up, (float) Math.toRadians(age * 30));
+                Quaternionf rotation2 = new Quaternionf()
+                    .fromAxisAngleRad(dir, (float) Math.toRadians(Math.abs(dir.y) > 0.999 ? 0 : rotate))
+                    .rotateY((float) Math.toRadians(-xyRot[1]))
+                    .rotateX((float) Math.toRadians(xyRot[0]));
+
+                Vector3f currentDir = new Vector3f(0, 0, 1);
+                currentDir.rotate(rotation);
+                currentDir.rotate(rotation2);
+
+                Vector3f speed = new Vector3f(currentDir.x, currentDir.y, currentDir.z).mul(0.2f);
+
+                IronSparkParticleOptions ironSparkParticleOptions;
+                if(projectile.getRandom().nextInt(2) == 0) {
+                    ironSparkParticleOptions = new IronSparkParticleOptions(
+                            0.1f, 40, 4.0f, new Vector3f(0.729f, 0.396f, 0.345f), speed, right
+                    );
+                }else {
+                    ironSparkParticleOptions = new IronSparkParticleOptions(
+                            0.1f, 40, 4.0f, new Vector3f(0.8f, 0.176f, 0.78f), speed, right
+                    );
+                }
+                ParticleUtil.addParticle(
+                    projectile.level(), ironSparkParticleOptions,
+                    projectile.position().add(MathUtil.toVec3(currentDir).scale(4)), 0,
+                    new Vec3(0, 0, 0), 0.0
+                );
+            }
+        }
+
+        @Override
+        public void onHitEntity(StaticProjectile projectile, EntityHitResult result) {
+            if(!projectile.level().isClientSide()) {
+                Entity target = result.getEntity();
+                Entity owner = projectile.getOwner();
+                if(owner == null) return;
+                if(!FilterUtil.createTargetFilter(owner).test(target) || !(owner instanceof Player player)) return;
+                if(DamageUtil.meleeAttack(projectile, target, projectile.getEntityData().get(StaticProjectile.STACK_SOURCE), (float) STUCK_PROJECTILE_DAMAGE.get(), 1.0f, 10)) {
+                    if(target instanceof LivingEntity le) {
+                        MobEffectInstance effectInstance = new MobEffectInstance(ModEffects.DEMONIC_FLAMES, STUCK_PROJECTILE_EFFECT_DURATION.get(), 0);
+                        le.addEffect(effectInstance);
+                    }
+                }
+            }
+        }
+
+        @Override
+        public void onHitBlock(StaticProjectile projectile, BlockHitResult result) {}
+    };
+
+    //杀戮模式弹射
+    public static final IStaticProjectileBehavior PROJECTILE_BEHAVIOR3 = new IStaticProjectileBehavior() {
+
+        @Override
+        public void onMoving(StaticProjectile projectile) {
+            CompoundTag customData = projectile.getEntityData().get(StaticProjectile.CUSTOM_DATA);
+            if(!customData.contains("w")) return;
+            float w = customData.getFloat("w");
+            int t = projectile.getEntityData().get(StaticProjectile.AGE);
+
+            Vec3 dir = MathUtil.toVec3(projectile.getEntityData().get(StaticProjectile.DIRECTION)).normalize();
+            Vec3 up = MathUtil.toVec3(projectile.getEntityData().get(StaticProjectile.UP)).normalize();
+
+            Quaternionf rotationUp;
+            if(w > 0) {
+                rotationUp = new Quaternionf().fromAxisAngleRad(up.toVector3f(), (float) Math.PI - w * t);
+            }else {
+                rotationUp = new Quaternionf().fromAxisAngleRad(up.toVector3f(), (float) -Math.PI - w * t);
+            }
+            Vector3f tipDir = dir.toVector3f().rotate(rotationUp);
+            Vec3 tipDir2 = MathUtil.toVec3(tipDir).normalize();
+            Vector3f[] currentDirs = MathUtil.computeCoordinateSystem(tipDir, 0);
+
+            //位置锁定
+            if(projectile.getOwner() != null) projectile.getEntityData().set(StaticProjectile.ORIGIN, projectile.getOwner().getBoundingBox().getCenter().toVector3f());
+
+            //实体击中判断
+            Vec3 start = projectile.position();
+            Vec3 end = start.add(tipDir2.scale(ENERGY_WAVE_LENGTH));
+            double r = 4.0f;
+            projectile.setBoundingBox(new AABB(
+                Math.min(start.x, end.x) - r, Math.min(start.y, end.y) - r, Math.min(start.z, end.z) - r,
+                Math.max(start.x, end.x) + r, Math.max(start.y, end.y) + r, Math.max(start.z, end.z) + r
+            ));
+
+            if(!projectile.level().isClientSide()) {
+                List<Entity> targets = projectile.level().getEntitiesOfClass(
+                        Entity.class,
+                        projectile.getBoundingBox(),
+                        FilterUtil.createTargetFilter(projectile, projectile.getOwner())
+                );
+                for(Entity target : targets) {
+                    this.onHitEntity(projectile, new EntityHitResult(target, target.position()));
+                }
+            }
+
+            //粒子
+            for(int i = 0;i < 50;i++) {
+                Vector3f speed = new Vector3f(
+                        (float) (Math.random() * currentDirs[0].x),
+                        (float) (Math.random() * currentDirs[0].y),
+                        (float) (Math.random() * currentDirs[0].z)
+                ).mul(0.2f);
+                IronSparkParticleOptions ironSparkParticleOptions;
+                if (projectile.getRandom().nextInt(2) == 0) {
+                    ironSparkParticleOptions = new IronSparkParticleOptions(
+                            0.1f, 20, 16.0f, new Vector3f(0.729f, 0.396f, 0.345f), speed, MathUtil.computeCoordinateSystem(speed, 0)[2]
+                    );
+                } else {
+                    ironSparkParticleOptions = new IronSparkParticleOptions(
+                            0.1f, 20, 16.0f, new Vector3f(0.8f, 0.176f, 0.78f), speed, MathUtil.computeCoordinateSystem(speed, 0)[2]
+                    );
+                }
+                ParticleUtil.addParticle(
+                        projectile.level(), ironSparkParticleOptions,
+                        projectile.position().add(tipDir2.scale(Math.random() * ENERGY_WAVE_LENGTH)), 0,
+                        new Vec3(0, 0, 0), 0.0
+                );
+            }
+            for(int i = 0;i < 3;i++) {
+                CircleParticleOptions circleParticleOptions;
+                if(projectile.getRandom().nextInt(2) == 0) {
+                    circleParticleOptions = new CircleParticleOptions(0.15f, 20, new Vector3f(0.729f, 0.396f, 0.345f));
+                }else {
+                    circleParticleOptions = new CircleParticleOptions(0.15f, 20, new Vector3f(0.8f, 0.176f, 0.78f));
+                }
+
+                ParticleUtil.addParticle(
+                        projectile.level(), circleParticleOptions,
+                        projectile.position().add(tipDir2.scale(ENERGY_WAVE_LENGTH)), 1.0,
+                        new Vec3(0, 0, 0), 0.0
+                );
+                ParticleUtil.addParticle(
+                        projectile.level(), ModParticles.DEVILS_DEVASTATION_RUNE_PARTICLE.get(),
+                        projectile.position().add(tipDir2.scale(ENERGY_WAVE_LENGTH)), 1.0,
+                        new Vec3(0, 0, 0), 0.2
+                );
+            }
+
+        }
+
+        @Override
+        public void onHitEntity(StaticProjectile projectile, EntityHitResult result) {
+            if(projectile.level() instanceof ServerLevel serverLevel) {
+                Entity target = result.getEntity();
+                List<UUID> tempStuckList = target.getData(ModAttachments.STUCK_DEVILS_DEVASTATION_PROJECTILE);
+                boolean valid = !tempStuckList.isEmpty();
+                if(projectile.getOwner() instanceof Player player && DamageUtil.meleeAttack(projectile, target, projectile.getEntityData().get(StaticProjectile.STACK_SOURCE), (float) KILL_MODE_PROJECTILE_DAMAGE.get(), 4.0f, 10)) {
+                    if(target instanceof LivingEntity le) {
+                        MobEffectInstance effectInstance = new MobEffectInstance(ModEffects.DEMONIC_FLAMES, KILL_MODE_PROJECTILE_EFFECT_DURATION.get(), 1);
+                        le.addEffect(effectInstance);
+                    }
+
+                    Optional<UUID> oldMarkUUID = player.getData(ModAttachments.DEVILS_DEVASTATION_MARK);
+                    if(oldMarkUUID.isPresent()) {
+                        UUID uuid = oldMarkUUID.get();
+                        Entity entityMark = serverLevel.getEntity(uuid);
+                        if(entityMark instanceof StaticSummon summon && summon.isAlive()) {
+                            summon.discard();
+                        }
+                    }
+
+                    StaticSummon summon = new StaticSummon(ModEntities.STATIC_SUMMON.get(), projectile.level());
+                    summon.setOwner(target);
+                    summon.getEntityData().set(StaticSummon.STACK_SOURCE, projectile.getEntityData().get(StaticProjectile.STACK_SOURCE).copy());
+                    Vec3 pos = target.getBoundingBox().getCenter();
+                    summon.setPos(pos);
+                    summon.getEntityData().set(StaticSummon.BEHAVIOR, StaticSummonBehaviors.DEVILS_DEVASTATION_MARK);
+                    summon.getEntityData().set(StaticSummon.RENDER_MODE, "custom");
+                    summon.getEntityData().set(StaticSummon.LIFETIME, KILL_MODE_PROJECTILE_CYCLE.get() + 20);
+                    summon.getEntityData().set(StaticSummon.GLOW, true);
+
+                    CompoundTag summonCustomData = new CompoundTag();
+                    summonCustomData.putUUID("uuid", player.getUUID());
+                    summon.getEntityData().set(StaticSummon.CUSTOM_DATA, summonCustomData);
+
+                    serverLevel.addFreshEntity(summon);
+
+                    player.setData(ModAttachments.DEVILS_DEVASTATION_MARK, Optional.of(summon.getUUID()));
+
+                    CompoundTag customData = projectile.getEntityData().get(StaticProjectile.CUSTOM_DATA);
+                    if(customData.contains("hit") && !customData.getBoolean("hit")) {
+                        float pitch = Math.min(1.0f + (player.getData(ModAttachments.DEVILS_DEVASTATION_HIT_COUNT) - 1) * 0.025f, 1.25f);
+                        if(projectile.getRandom().nextInt(1) == 0) SoundUtil.playServerSound(projectile.level(), ModSounds.DEMON_SWORD_INSANE_IMPACT.get(), target.position(), 16.0f, pitch);
+                        else SoundUtil.playServerSound(projectile.level(), ModSounds.DEMON_SWORD_STRONG_IMPACT.get(), target.position(), 16.0f, pitch);
+                        customData.putBoolean("hit", true);
+                        projectile.getEntityData().set(StaticProjectile.CUSTOM_DATA, customData);
+                        if(player instanceof ServerPlayer serverPlayer) {
+                            PacketDistributor.sendToPlayer(serverPlayer, new ScreenShakePayload(10, 2f));
+                        }
+                    }
+                    List<UUID> stuckList = new ArrayList<>(target.getData(ModAttachments.STUCK_DEVILS_DEVASTATION_PROJECTILE));
+                    if(!customData.contains("validHit") && valid) {
+                        customData.putBoolean("validHit", true);
+                        while(!stuckList.isEmpty()) {
+                            UUID uuid = stuckList.getLast();
+                            stuckList.removeLast();
+                            Entity stuck = serverLevel.getEntity(uuid);
+                            if(stuck instanceof StaticSummon stuckProjectile) summonStuckProjectile(stuckProjectile);
+                        }
+                        target.setData(ModAttachments.STUCK_DEVILS_DEVASTATION_PROJECTILE, stuckList);
+                    }
+                    projectile.getEntityData().set(StaticProjectile.CUSTOM_DATA, customData);
+
+                    StaticSummon lightning = new StaticSummon(ModEntities.STATIC_SUMMON.get(), projectile.level());
+                    lightning.setOwner(player);
+                    lightning.getEntityData().set(StaticSummon.STACK_SOURCE, projectile.getEntityData().get(StaticProjectile.STACK_SOURCE).copy());
+                    lightning.setPos(target.getBoundingBox().getCenter());
+                    lightning.getEntityData().set(StaticSummon.BEHAVIOR, StaticSummonBehaviors.DEVILS_DEVASTATION_LIGHTNING);
+                    lightning.getEntityData().set(StaticSummon.RENDER_MODE, "custom");
+                    Vector3f dirVec = target.getBoundingBox().getCenter().subtract(projectile.position()).normalize().toVector3f();
+                    CompoundTag lightningData = new CompoundTag();
+                    lightningData.putDouble("dirX", dirVec.x());
+                    lightningData.putDouble("dirY", dirVec.y());
+                    lightningData.putDouble("dirZ", dirVec.z());
+                    lightningData.putLong("seed", projectile.getRandom().nextLong());
+                    lightning.getEntityData().set(StaticSummon.CUSTOM_DATA, lightningData);
+                    lightning.getEntityData().set(StaticSummon.LIFETIME, 10);
+                    lightning.level().addFreshEntity(lightning);
+                }
+            }
+        }
+
+        @Override
+        public void onDied(StaticProjectile projectile) {
+            if(projectile.level() instanceof ServerLevel) {
+                CompoundTag customData = projectile.getEntityData().get(StaticProjectile.CUSTOM_DATA);
+                if(projectile.getOwner() instanceof LivingEntity livingEntity) {
+                    if(customData.contains("validHit")) {
+                        MobEffectInstance effectInstance = new MobEffectInstance(ModEffects.KILL_MODE, KILL_MODE_TIME.get(), 0);
+                        livingEntity.addEffect(effectInstance);
+
+                        MobEffectInstance effectInstance2 = livingEntity.getEffect(ModEffects.KILL_MODE_COOLDOWN);
+                        if(effectInstance2 != null) livingEntity.removeEffect(effectInstance2.getEffect());
+                    }else {
+                        MobEffectInstance effectInstance = new MobEffectInstance(ModEffects.KILL_MODE_COOLDOWN, KILL_MODE_COOLDOWN_TIME.get(), 0);
+                        livingEntity.addEffect(effectInstance);
+
+                        MobEffectInstance effectInstance2 = livingEntity.getEffect(ModEffects.KILL_MODE);
+                        if(effectInstance2 != null) livingEntity.removeEffect(effectInstance2.getEffect());
+                    }
+                }
+                projectile.discard();
+            }
+        }
+
+        @Override
+        public void onHitBlock(StaticProjectile projectile, BlockHitResult result) {}
+    };
+
+    //附着弹射
+    public static final IStaticSummonBehavior SUMMON_BEHAVIOR = new IStaticSummonBehavior() {
+        @Override
+        public void tick(StaticSummon summon) {
+            this.checkBeforeTick(summon);
+            CompoundTag customData = summon.getEntityData().get(StaticSummon.CUSTOM_DATA);
+            if(!customData.contains("dx") || !customData.contains("dy") || !customData.contains("dz")) { onDied(summon); return; }
+            Vec3 deltaPos = new Vec3(customData.getDouble("dx"), customData.getDouble("dy"), customData.getDouble("dz"));
+            Entity entity = summon.getOwner();
+            if(entity == null) { onDied(summon); return; }
+            summon.setPos(entity.position().add(deltaPos));
+        }
+        @Override
+        public void onDied(StaticSummon summon) {
+            if(!summon.level().isClientSide()) {
+                Entity entity = summon.getOwner();
+                if(entity != null && entity.isAlive()) {
+                    List<UUID> uuids = new ArrayList<>(entity.getData(ModAttachments.STUCK_DEVILS_DEVASTATION_PROJECTILE));
+                    uuids.remove(summon.getUUID());
+                    entity.setData(ModAttachments.STUCK_DEVILS_DEVASTATION_PROJECTILE, uuids);
+                }
+                summon.discard();
+            }
+        }
+    };
+
+    //右键弹射击中后生成的闪电
+    public static final IStaticSummonBehavior SUMMON_BEHAVIOR2 = new IStaticSummonBehavior() {
+
+        @Override
+        public AABB getBoundingBoxForCulling(StaticSummon summon) {
+            double m = PROJECTILE_HIT_LIGHTNING_LENGTH + 8.0;
+            Vec3 p = summon.position();
+            return new AABB(p.x - m, p.y - m, p.z - m, p.x + m, p.y + m, p.z + m);
+        }
+    };
+
+    //标记
+    public static final IStaticSummonBehavior SUMMON_BEHAVIOR3 = new IStaticSummonBehavior() {
+
+        @Override
+        public void tick(StaticSummon summon) {
+            this.checkBeforeTick(summon);
+            Entity entity = summon.getOwner();
+            if(entity != null) {
+                summon.setPos(entity.getBoundingBox().getCenter());
+            }
+            if(summon.level() instanceof ServerLevel serverLevel) {
+                CompoundTag customData = summon.getEntityData().get(StaticSummon.CUSTOM_DATA);
+                if(!customData.contains("dead")) summon.getEntityData().set(StaticSummon.AGE, 0);
+                if(customData.contains("uuid")) {
+                    Entity owenrEntity = serverLevel.getEntity(customData.getUUID("uuid"));
+                    boolean dead = owenrEntity == null || !owenrEntity.isAlive();
+                    if(owenrEntity instanceof LivingEntity le) {
+                        MobEffectInstance effectInstance = le.getEffect(ModEffects.KILL_MODE);
+                        if(effectInstance == null) dead = true;
+                    }
+
+                    if(dead && !customData.contains("dead")) {
+                        customData.putBoolean("dead", true);
+                        summon.getEntityData().set(StaticSummon.CUSTOM_DATA, customData);
+                        summon.getEntityData().set(StaticSummon.AGE, summon.getEntityData().get(StaticSummon.LIFETIME) - 20);
+                        SoundUtil.playServerSound(summon.level(), ModSounds.DEMON_SWORD_FINAL_STRIKE.get(), summon.position(),16.0f, 1.0f);
+                    }
+                }
+            }
+        }
+
+        @Override
+        public void onDied(StaticSummon summon) {
+            if(summon.level() instanceof ServerLevel serverLevel) {
+                int age = summon.getEntityData().get(StaticSummon.AGE);
+                int lifetime = summon.getEntityData().get(StaticSummon.LIFETIME);
+                if(age < lifetime) {
+                    summon.discard();
+                    return;
+                }
+                Entity owner = summon.getOwner();
+                if(owner != null) {
+                    CompoundTag customData = summon.getEntityData().get(StaticSummon.CUSTOM_DATA);
+                    if(customData.contains("uuid")) {
+                        UUID uuid = customData.getUUID("uuid");
+                        Entity entity = serverLevel.getEntity(uuid);
+                        if(entity instanceof Player player) {
+                            DamageUtil.meleeAttack(player, owner, summon.getEntityData().get(StaticSummon.STACK_SOURCE), (float) MARK_LIGHTNING_DAMAGE.get(), 1.0f, 10);
+                            StaticSummon newSummon = new StaticSummon(ModEntities.STATIC_SUMMON.get(), serverLevel);
+                            newSummon.setOwner(player);
+                            newSummon.getEntityData().set(StaticSummon.STACK_SOURCE, summon.getEntityData().get(StaticSummon.STACK_SOURCE).copy());
+                            Vec3 pos = owner.getBoundingBox().getCenter();
+                            newSummon.setPos(pos);
+                            newSummon.getEntityData().set(StaticSummon.BEHAVIOR, StaticSummonBehaviors.DEVILS_DEVASTATION_MARK_LIGHTNING);
+                            newSummon.getEntityData().set(StaticSummon.RENDER_MODE, "custom");
+                            newSummon.getEntityData().set(StaticSummon.LIFETIME, 10);
+                            newSummon.getEntityData().set(StaticSummon.GLOW, true);
+
+                            CompoundTag newCustomData = new CompoundTag();
+                            newCustomData.putLong("seed", owner.blockPosition().hashCode() * 31L + System.currentTimeMillis());
+                            newSummon.getEntityData().set(StaticSummon.CUSTOM_DATA, newCustomData);
+
+                            serverLevel.addFreshEntity(newSummon);
+                        }
+                    }
+                }
+                //SoundUtil.playServerSound(summon.level(), ModSounds.DEMON_SWORD_INSANE_IMPACT.get(), summon.position(), 16.0f, 1.0f);
+                summon.discard();
+            }
+        }
+    };
+
+    //标记触发后的大型闪电
+    public static final IStaticSummonBehavior SUMMON_BEHAVIOR4 = new IStaticSummonBehavior() {};
+
+    //生成弹出弹射
+    public static void summonStuckProjectile(StaticSummon stuckProjectile) {
+        if(stuckProjectile == null || !stuckProjectile.isAlive()) return;
+        CompoundTag customData = stuckProjectile.getEntityData().get(StaticSummon.CUSTOM_DATA);
+        if(!customData.contains("uuid")) return;
+        if(stuckProjectile.level() instanceof ServerLevel serverLevel) {
+            UUID uuid = customData.getUUID("uuid");
+            Entity entity = serverLevel.getEntity(uuid);
+            if(!(entity instanceof Player player)) return;
+
+            Vector3f[] dirs = MathUtil.computeCoordinateSystem(stuckProjectile);
+            int rotate = (int) ((Math.random() * 2 - 1) * 90);
+            dirs = MathUtil.rotateCoordinateSystem(dirs[0], dirs[2], rotate);
+
+            StaticProjectile projectile = new StaticProjectile(ModEntities.STATIC_PROJECTILE.get(), serverLevel);
+            projectile.setOwner(player);
+            projectile.getEntityData().set(StaticProjectile.STACK_SOURCE, stuckProjectile.getEntityData().get(StaticSummon.STACK_SOURCE).copy());
+            Vec3 pos = stuckProjectile.position();
+            projectile.setPos(pos);
+            projectile.getEntityData().set(StaticProjectile.BEHAVIOR, StaticProjectileBehaviors.DEVILS_DEVASTATION_PROJECTILE2);
+            projectile.getEntityData().set(StaticProjectile.RENDER_MODE, "custom");
+            projectile.getEntityData().set(StaticProjectile.ORIGIN, pos.toVector3f());
+            projectile.getEntityData().set(StaticProjectile.DIRECTION, dirs[0]);
+            projectile.getEntityData().set(StaticProjectile.UP, dirs[1]);
+            projectile.getEntityData().set(StaticProjectile.RIGHT, dirs[2]);
+            projectile.getEntityData().set(StaticProjectile.ITEM, new ItemStack(ModItems.DEVILS_DEVASTATION.get()));
+            projectile.getEntityData().set(StaticProjectile.RZP, rotate);
+            projectile.getEntityData().set(StaticProjectile.LIFETIME, STUCK_PROJECTILE_LIFETIME.get());
+            projectile.getEntityData().set(StaticProjectile.GLOW, true);
+            projectile.getEntityData().set(StaticProjectile.EXPRESSION_Z, String.format("%.3f*t", STUCK_PROJECTILE_SPEED.get()));
+            projectile.setDeltaMovement(MathUtil.toVec3(dirs[0]));
+
+            serverLevel.addFreshEntity(projectile);
+            stuckProjectile.discard();
+        }
+    }
+
+    //生成杀戮模式弹射
+    public static void summonKilModeProjectile(Player player) {
+        ItemStack itemStack = player.getMainHandItem();
+        if(!itemStack.is(ModItems.DEVILS_DEVASTATION.get())) return;
+        if(player.getCooldowns().isOnCooldown(itemStack.getItem())) return;
+        player.getCooldowns().addCooldown(itemStack.getItem(), KILL_MODE_PROJECTILE_CYCLE.get() + 5);
+        if(!player.level().isClientSide()) {
+            float radius = 4.0f;
+            float w = (float) Math.PI * 1.5f / KILL_MODE_PROJECTILE_CYCLE.get();
+            if(player.getRandom().nextInt(2) == 0) w = -w;
+            int rotate = (int) ((Math.random() * 2 - 1) * KILL_MODE_PROJECTILE_ROTATE.get());
+            Vector3f[] dirs = MathUtil.computeCoordinateSystem(player);
+            dirs = MathUtil.rotateCoordinateSystem(dirs[0], dirs[2], rotate);
+
+            StaticProjectile projectile = new StaticProjectile(ModEntities.STATIC_PROJECTILE.get(), player.level());
+            projectile.setOwner(player);
+            projectile.getEntityData().set(StaticProjectile.STACK_SOURCE, itemStack.copy());
+            Vec3 pos = player.getBoundingBox().getCenter();
+            projectile.setPos(pos);
+            projectile.getEntityData().set(StaticProjectile.BEHAVIOR, StaticProjectileBehaviors.DEVILS_DEVASTATION_PROJECTILE3);
+            projectile.getEntityData().set(StaticProjectile.RENDER_MODE, "custom");
+            projectile.getEntityData().set(StaticProjectile.ORIGIN, pos.toVector3f());
+            projectile.getEntityData().set(StaticProjectile.DIRECTION, dirs[0]);
+            projectile.getEntityData().set(StaticProjectile.UP, dirs[1]);
+            projectile.getEntityData().set(StaticProjectile.RIGHT, dirs[2]);
+            projectile.getEntityData().set(StaticProjectile.ITEM, new ItemStack(ModItems.DEVILS_DEVASTATION.get()));
+            projectile.getEntityData().set(StaticProjectile.LIFETIME, KILL_MODE_PROJECTILE_CYCLE.get());
+            projectile.getEntityData().set(StaticProjectile.GLOW, true);
+            projectile.getEntityData().set(StaticProjectile.RZP, rotate);
+            projectile.getEntityData().set(StaticProjectile.EXPRESSION_X, w > 0 ? String.format("%.3f*cos(%.3f*t - 0.25 * 3.1415926)", radius, w) : String.format("%.3f*cos(%.3f*t - 0.75 * 3.1415926)", radius, w));
+            projectile.getEntityData().set(StaticProjectile.EXPRESSION_Z, w > 0 ? String.format("%.3f*sin(%.3f*t - 0.25 * 3.1415926)", radius, w) : String.format("%.3f*sin(%.3f*t - 0.75 * 3.1415926)", radius, w));
+
+            CompoundTag customData = new CompoundTag();
+            customData.putFloat("w", w);
+            customData.putBoolean("hit", false);
+            projectile.getEntityData().set(StaticProjectile.CUSTOM_DATA, customData);
+
+            player.level().addFreshEntity(projectile);
+        }
+
+    }
+
+    public static void enterIntoKillMode(Player player) {
+        if(!player.level().isClientSide()) return;
+
+        SoundUtil.playClientSound(player, ModSounds.DEMON_SWORD_KILL_MODE.get());
+
+        Vec3 pos = player.getBoundingBox().getCenter();
+        Vector3f color = new Vector3f(0.8f, 0.176f, 0.78f);
+        int count = 24;
+        double radius = 2.0;
+
+        Vec3[] dirs = new Vec3[count];
+        for(int i = 0; i < count; i++) {
+            double angle = 2.0 * Math.PI * i / count;
+            dirs[i] = new Vec3(Math.cos(angle), 0, Math.sin(angle));
+        }
+
+        CircleParticleOptions options = new CircleParticleOptions(0.15f, 30, color);
+        for(int i = 0; i < count; i++) {
+            ParticleUtil.addParticle(
+                player.level(), options,
+                pos.add(dirs[i].scale(radius)), 0,
+                dirs[i].scale(0.2), 0
+            );
+        }
+        for(int i = 0; i < count; i++) {
+            ParticleUtil.addParticle(
+                player.level(), ModParticles.DEVILS_DEVASTATION_RUNE_PARTICLE2.get(),
+                pos.add(dirs[i].scale(radius)), 0,
+                dirs[i].scale(0.6), 0
+            );
+        }
+    }
+
+    public static List<Vec3> generateBranch(Vec3 start, Vec3 end, Random rand, int depth, float jitter) {
+        List<Vec3> branch = new ArrayList<>();
+        branch.add(start);
+        subdivide(start, end, depth, jitter, rand, branch);
+        branch.add(end);
+        return branch;
+    }
+
+    public static Vec3 spreadDir(Vec3 dir, Random rand, float maxAngle) {
+        float angle = (rand.nextFloat() - 0.5F) * 2.0F * maxAngle;
+        Vec3 axisV = new Vec3(rand.nextDouble() - 0.5, rand.nextDouble() - 0.5, rand.nextDouble() - 0.5).normalize();
+        if(axisV.lengthSqr() < 0.01D) axisV = new Vec3(1, 0, 0);
+        axisV = axisV.cross(dir).normalize();
+        if(axisV.lengthSqr() < 0.01D) axisV = new Vec3(0, 0, 1);
+        Vector3f d = dir.toVector3f().normalize();
+        new Quaternionf().fromAxisAngleRad(axisV.toVector3f().normalize(), angle).transform(d);
+        return new Vec3(d.x(), d.y(), d.z());
+    }
+
+    private static void subdivide(Vec3 start, Vec3 end, int depth, float jitter, Random rand, List<Vec3> out) {
+        if(depth <= 0) return;
+        Vec3 mid = start.add(end).scale(0.5);
+        Vec3 seg = end.subtract(start);
+        Vector3f[] dirs = MathUtil.computeCoordinateSystem(seg.toVector3f(), 0);
+        mid = getSurfaceRandomPosInRadius(mid, MathUtil.toVec3(dirs[2]), MathUtil.toVec3(dirs[1]), seg.length() * jitter, rand);
+        subdivide(start, mid, depth - 1, jitter, rand, out);
+        out.add(mid);
+        subdivide(mid, end, depth - 1, jitter, rand, out);
+    }
+
+    public static Vec3 getSurfaceRandomPosInRadius(Vec3 pos, Vec3 axisX, Vec3 axisY, double radius, Random random) {
+        double s = Math.sqrt(random.nextDouble());
+        axisX = axisX.normalize().scale(radius).scale(s);
+        axisY = axisY.normalize().scale(radius).scale(s);
+        double rad = Math.PI * 2 * random.nextDouble();
+        double cos = Math.cos(rad);
+        double sin = Math.sin(rad);
+        return new Vec3(
+            pos.x + cos * axisX.x + sin * axisY.x,
+            pos.y + cos * axisX.y + sin * axisY.y,
+            pos.z + cos * axisX.z + sin * axisY.z
+        );
+    }
+
+    public static final IItemWaveBehavior ITEM_WAVE_BEHAVIOR = new IItemWaveBehavior() {
+        @Override
+        public void onLeftClickAir(PlayerInteractEvent.LeftClickEmpty event) {
+            Player player = event.getEntity();
+            ItemStack itemStack = player.getMainHandItem();
+            if(itemStack.isEmpty()) return;
+            if(itemStack.is(ModItems.DEVILS_DEVASTATION.get()) && player.getEffect(ModEffects.KILL_MODE) != null) {
+                if(!player.getCooldowns().isOnCooldown(itemStack.getItem())) {
+                    SoundUtil.playClientSound(player, ModSounds.DEMON_SWORD_SWING.get());
+                    PacketDistributor.sendToServer(new DevilsDevastationLeftClickPayload());
+                }
+            }
+        }
+
+        @Override
+        public void onLeftClickBlock(PlayerInteractEvent.LeftClickBlock event) {
+            Player player = event.getEntity();
+            ItemStack itemStack = player.getMainHandItem();
+            if(itemStack.isEmpty()) return;
+            if(itemStack.is(ModItems.DEVILS_DEVASTATION.get()) && player.getEffect(ModEffects.KILL_MODE) != null) {
+                if(!player.getCooldowns().isOnCooldown(itemStack.getItem())) {
+                    SoundUtil.playClientSound(player, ModSounds.DEMON_SWORD_SWING.get());
+                    PacketDistributor.sendToServer(new DevilsDevastationLeftClickPayload());
+                }
+            }
+        }
+
+        @Override
+        public void onAttackEntity(AttackEntityEvent event) {
+            Player player = event.getEntity();
+            ItemStack itemStack = player.getMainHandItem();
+            if(itemStack.isEmpty()) return;
+            if(itemStack.is(ModItems.DEVILS_DEVASTATION.get()) && player.getEffect(ModEffects.KILL_MODE) != null) {
+                if(!player.getCooldowns().isOnCooldown(itemStack.getItem())) {
+                    SoundUtil.playClientSound(player, ModSounds.DEMON_SWORD_SWING.get());
+                    summonKilModeProjectile(player);
+                    player.setData(ModAttachments.DEVILS_DEVASTATION_HIT_COUNT, player.getData(ModAttachments.DEVILS_DEVASTATION_HIT_COUNT) + 1);
+                    MobEffectInstance instance = player.getEffect(ModEffects.KILL_MODE);
+                    if(instance != null && instance.getDuration() < DevilsDevastation.KILL_MODE_PROJECTILE_CYCLE.get()) {
+                        MobEffectInstance effectInstance = new MobEffectInstance(ModEffects.KILL_MODE, DevilsDevastation.KILL_MODE_PROJECTILE_CYCLE.get(), 0);
+                        player.addEffect(effectInstance);
+                    }
+                    event.setCanceled(true);
+                }
+            }
+        }
+    };
+
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        if(player.getEffect(ModEffects.KILL_MODE) != null) return InteractionResultHolder.pass(stack);
+        if(!level.isClientSide()) {
+            Vector3f[] dirs = MathUtil.computeCoordinateSystem(player);
+            StaticProjectile projectile = new StaticProjectile(ModEntities.STATIC_PROJECTILE.get(), level);
+            projectile.setOwner(player);
+            projectile.getEntityData().set(StaticProjectile.STACK_SOURCE, stack.copy());
+            Vec3 pos = player.getBoundingBox().getCenter();
+            projectile.setPos(pos);
+            projectile.getEntityData().set(StaticProjectile.BEHAVIOR, StaticProjectileBehaviors.DEVILS_DEVASTATION_PROJECTILE);
+            projectile.getEntityData().set(StaticProjectile.RENDER_MODE, "custom");
+            projectile.getEntityData().set(StaticProjectile.ORIGIN, pos.toVector3f());
+            projectile.getEntityData().set(StaticProjectile.DIRECTION, dirs[0]);
+            projectile.getEntityData().set(StaticProjectile.UP, dirs[1]);
+            projectile.getEntityData().set(StaticProjectile.RIGHT, dirs[2]);
+            projectile.getEntityData().set(StaticProjectile.ITEM, new ItemStack(ModItems.DEVILS_DEVASTATION.get()));
+            projectile.getEntityData().set(StaticProjectile.SCALE_X, 4.0f);
+            projectile.getEntityData().set(StaticProjectile.SCALE_Y, 4.0f);
+            projectile.getEntityData().set(StaticProjectile.SCALE_Z, 4.0f);
+            projectile.getEntityData().set(StaticProjectile.RXP, -90);
+            projectile.getEntityData().set(StaticProjectile.RZP, -135);
+            projectile.getEntityData().set(StaticProjectile.LIFETIME, PROJECTILE_LIFETIME.get());
+            projectile.getEntityData().set(StaticProjectile.GLOW, true);
+            projectile.getEntityData().set(StaticProjectile.EXPRESSION_Z, String.format("%.3f*t", PROJECTILE_SPEED.get()));
+            projectile.setDeltaMovement(MathUtil.toVec3(dirs[0]));
+            level.addFreshEntity(projectile);
+        }
+        SoundUtil.playClientSound(player, ModSounds.DEMON_SWORD_SWING.get());
+        player.getCooldowns().addCooldown(stack.getItem(), 10);
+        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
+    }
+}

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    {
+      "item": "lzxnoneterraria:band_of_starpower"
+    },
+    {
+      "item": "lzxnoneterraria:shackle"
+    }
+  ],
+  "result": {
+    "id": "lzxnoneterraria:magic_cuffs",
+    "count": 1
+  }
+}

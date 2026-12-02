@@ -1,0 +1,169 @@
+{
+  "wave": {
+    "sounds": ["lzxnoneterraria:wave"]
+  },
+  "wave2": {
+    "sounds": ["lzxnoneterraria:wave2"]
+  },
+  "wave3": {
+    "sounds": ["lzxnoneterraria:wave3"]
+  },
+  "max_mana": {
+    "sounds": ["lzxnoneterraria:max_mana"]
+  },
+  "get_mana": {
+    "sounds": ["lzxnoneterraria:get_mana"]
+  },
+  "drink": {
+    "sounds": ["lzxnoneterraria:drink"]
+  },
+  "beam": {
+    "sounds": ["lzxnoneterraria:beam"]
+  },
+  "beam2": {
+    "sounds": ["lzxnoneterraria:beam2"]
+  },
+  "beam3": {
+    "sounds": ["lzxnoneterraria:beam3"]
+  },
+  "betsys_fireball_shoot": {
+    "sounds": [
+      "lzxnoneterraria:betsys_fireball_shoot",
+      "lzxnoneterraria:betsys_fireball_shoot2",
+      "lzxnoneterraria:betsys_fireball_shoot3"
+    ]
+  },
+  "betsys_fireball_collide": {
+    "sounds": [
+      "lzxnoneterraria:betsys_fireball_collide",
+      "lzxnoneterraria:betsys_fireball_collide2",
+      "lzxnoneterraria:betsys_fireball_collide3"
+    ]
+  },
+  "magic_shoot": {
+    "sounds": ["lzxnoneterraria:magic_shoot"]
+  },
+  "magic_shoot2": {
+    "sounds": ["lzxnoneterraria:magic_shoot2"]
+  },
+  "magic_shoot3": {
+    "sounds": ["lzxnoneterraria:magic_shoot3"]
+  },
+  "bubble": {
+    "sounds": ["lzxnoneterraria:bubble"]
+  },
+  "bubble_break": {
+    "sounds": ["lzxnoneterraria:bubble_break"]
+  },
+  "star_fall": {
+    "sounds": ["lzxnoneterraria:star_fall"]
+  },
+  "star_collide": {
+    "sounds": ["lzxnoneterraria:star_collide"]
+  },
+  "star_tune0": {
+    "sounds": ["lzxnoneterraria:star_tune0"]
+  },
+  "star_tune1": {
+    "sounds": ["lzxnoneterraria:star_tune1"]
+  },
+  "star_tune2": {
+    "sounds": ["lzxnoneterraria:star_tune2"]
+  },
+  "star_tune3": {
+    "sounds": ["lzxnoneterraria:star_tune3"]
+  },
+  "star_tune4": {
+    "sounds": ["lzxnoneterraria:star_tune4"]
+  },
+  "star_tune5": {
+    "sounds": ["lzxnoneterraria:star_tune5"]
+  },
+  "snow_break": {
+    "sounds": ["lzxnoneterraria:snow_break"]
+  },
+  "summon2": {
+    "sounds": ["lzxnoneterraria:summon2"]
+  },
+  "summon": {
+    "sounds": ["lzxnoneterraria:summon"]
+  },
+  "whip_use": {
+    "sounds": ["lzxnoneterraria:whip_use"]
+  },
+  "whip": {
+    "sounds": ["lzxnoneterraria:whip"]
+  },
+  "bow_shoot": {
+    "sounds": ["lzxnoneterraria:bow_shoot"]
+  },
+  "shot": {
+    "sounds": ["lzxnoneterraria:shot"]
+  },
+  "shot2": {
+    "sounds": ["lzxnoneterraria:shot2"]
+  },
+  "shot3": {
+    "sounds": ["lzxnoneterraria:shot3"]
+  },
+  "shot4": {
+    "sounds": ["lzxnoneterraria:shot4"]
+  },
+  "shot5": {
+    "sounds": ["lzxnoneterraria:shot5"]
+  },
+  "shot6": {
+    "sounds": ["lzxnoneterraria:shot6"]
+  },
+  "shot7": {
+    "sounds": ["lzxnoneterraria:shot7"]
+  },
+  "shot8": {
+    "sounds": ["lzxnoneterraria:shot8"]
+  },
+  "shot9": {
+    "sounds": ["lzxnoneterraria:shot9"]
+  },
+  "boom": {
+    "sounds": ["lzxnoneterraria:boom"]
+  },
+  "cat": {
+    "sounds": ["lzxnoneterraria:cat"]
+  },
+  "cat2": {
+    "sounds": ["lzxnoneterraria:cat2"]
+  },
+  "explosive_trap_explode0": {
+    "sounds": ["lzxnoneterraria:explosive_trap_explode0"]
+  },
+  "explosive_trap_explode1": {
+    "sounds": ["lzxnoneterraria:explosive_trap_explode1"]
+  },
+  "explosive_trap_explode2": {
+    "sounds": ["lzxnoneterraria:explosive_trap_explode2"]
+  },
+  "dig": {
+    "sounds": ["lzxnoneterraria:dig"]
+  },
+  "demon_sword_swing": {
+    "sounds": ["lzxnoneterraria:demon_sword_swing", "lzxnoneterraria:demon_sword_swing2"]
+  },
+  "demon_sword_impact": {
+    "sounds": ["lzxnoneterraria:demon_sword_impact", "lzxnoneterraria:demon_sword_impact2"]
+  },
+  "demon_sword_insane_impact": {
+    "sounds": ["lzxnoneterraria:demon_sword_insane_impact"]
+  },
+  "demon_sword_kill_mode": {
+    "sounds": ["lzxnoneterraria:demon_sword_kill_mode"]
+  },
+  "demon_sword_kill_mode_off_cooldown": {
+    "sounds": ["lzxnoneterraria:demon_sword_kill_mode_off_cooldown"]
+  },
+  "demon_sword_final_strike": {
+    "sounds": ["lzxnoneterraria:demon_sword_final_strike"]
+  },
+  "demon_sword_strong_impact": {
+    "sounds": ["lzxnoneterraria:demon_sword_strong_impact"]
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "lzxnoneterraria:mana_leak",
+    "lzxnoneterraria:mana_efficiency",
+    "lzxnoneterraria:arcane_amplification",
+    "lzxnoneterraria:summon_amplification",
+    "lzxnoneterraria:ammo_exhaustion",
+    "lzxnoneterraria:bullet_hell",
+    "lzxnoneterraria:gunpowder",
+    "lzxnoneterraria:steady_breath",
+    "lzxnoneterraria:barren_land"
+  ]
+}

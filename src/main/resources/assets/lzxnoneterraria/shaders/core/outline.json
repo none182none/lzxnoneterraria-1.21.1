@@ -1,0 +1,18 @@
+{
+  "vertex": "lzxnoneterraria:outline",
+  "fragment": "lzxnoneterraria:outline",
+  "samplers": [
+    { "name": "Sampler0" },
+    { "name": "Sampler1" },
+    { "name": "Sampler2" }
+  ],
+  "attributes": [
+    "Position",
+    "UV0"
+  ],
+  "uniforms": [
+    { "name": "TexelSize", "type": "float", "count": 2, "values": [ 0.001, 0.001 ] },
+    { "name": "Radius", "type": "float", "count": 1, "values": [ 2.0 ] },
+    { "name": "DepthBias", "type": "float", "count": 1, "values": [ 0.00005 ] }
+  ]
+}

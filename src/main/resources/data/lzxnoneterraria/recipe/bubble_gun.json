@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "combat",
+  "pattern": [
+    "ECE",
+    "BAB",
+    "FDF"
+  ],
+  "key": {
+    "A": { "item": "minecraft:flow_armor_trim_smithing_template" },
+    "B": { "item": "minecraft:pufferfish" },
+    "C": { "item": "minecraft:conduit" },
+    "D": { "item": "minecraft:sea_lantern" },
+    "E": { "item": "minecraft:netherite_ingot" },
+    "F": { "item": "minecraft:netherite_scrap" }
+  },
+  "result": {
+    "id": "lzxnoneterraria:bubble_gun",
+    "count": 1
+  }
+}

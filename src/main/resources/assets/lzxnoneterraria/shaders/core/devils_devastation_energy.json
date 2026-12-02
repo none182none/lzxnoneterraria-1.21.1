@@ -1,0 +1,91 @@
+{
+  "blend": {
+    "func": "add",
+    "srcrgb": "srcalpha",
+    "dstrgb": "1"
+  },
+  "vertex": "lzxnoneterraria:devils_devastation_energy",
+  "fragment": "lzxnoneterraria:devils_devastation_energy",
+  "attributes": [
+    "Position",
+    "Color"
+  ],
+  "samplers": [],
+  "uniforms": [
+    {
+      "name": "ModelViewMat",
+      "type": "matrix4x4",
+      "count": 16,
+      "values": [
+        1.0, 0.0, 0.0, 0.0,
+        0.0, 1.0, 0.0, 0.0,
+        0.0, 0.0, 1.0, 0.0,
+        0.0, 0.0, 0.0, 1.0
+      ]
+    },
+    {
+      "name": "ProjMat",
+      "type": "matrix4x4",
+      "count": 16,
+      "values": [
+        1.0, 0.0, 0.0, 0.0,
+        0.0, 1.0, 0.0, 0.0,
+        0.0, 0.0, 1.0, 0.0,
+        0.0, 0.0, 0.0, 1.0
+      ]
+    },
+    {
+      "name": "ModelMat",
+      "type": "matrix4x4",
+      "count": 16,
+      "values": [
+        1.0, 0.0, 0.0, 0.0,
+        0.0, 1.0, 0.0, 0.0,
+        0.0, 0.0, 1.0, 0.0,
+        0.0, 0.0, 0.0, 1.0
+      ]
+    },
+    {
+      "name": "CameraLocal",
+      "type": "float",
+      "count": 3,
+      "values": [0.0, 0.0, 0.0]
+    },
+    {
+      "name": "BladeDimensions",
+      "type": "float",
+      "count": 3,
+      "values": [0.1, 32.0, 1.0]
+    },
+    {
+      "name": "VolumeParameters",
+      "type": "float",
+      "count": 4,
+      "values": [0.3, 0.33333334, 0.022, 4.0]
+    },
+    {
+      "name": "EdgeColor0",
+      "type": "float",
+      "count": 3,
+      "values": [0.725, 0.345, 1.0]
+    },
+    {
+      "name": "EdgeColor1",
+      "type": "float",
+      "count": 3,
+      "values": [0.847, 0.247, 0.745]
+    },
+    {
+      "name": "EdgeColor2",
+      "type": "float",
+      "count": 3,
+      "values": [0.882, 0.345, 0.247]
+    },
+    {
+      "name": "FlowTime",
+      "type": "float",
+      "count": 1,
+      "values": [0.0]
+    }
+  ]
+}
